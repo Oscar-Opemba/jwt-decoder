@@ -1,0 +1,2 @@
+[console_scripts]
+jwt-decoder = app:main

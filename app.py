@@ -1,3 +1,4 @@
+__version__ = "0.3.0"
 import argparse
 import base64
 import datetime as dt
@@ -39,6 +40,7 @@ def analyze(values):
 def main():
     parser=argparse.ArgumentParser(description='Decode JWT claims offline without verifying or modifying the token.')
     parser.add_argument('token',nargs='?'); parser.add_argument('--web',action='store_true'); parser.add_argument('--port',type=int,default=8084)
+    parser.add_argument('--version',action='version',version=__version__)
     args=parser.parse_args()
     if args.web: serve('JWT Decoder and Claims Inspector',[('token','JWT','textarea','Paste a test token; do not paste a production credential')],analyze,args.port)
     elif args.token: print(json.dumps(analyze({'token':args.token}),indent=2))
