@@ -5,8 +5,10 @@ import json
 from common import serve
 
 def decode_part(value):
-    if len(value)>65536: raise ValueError('JWT part is too large')
-    padded=value+'='*(-len(value)%4); decoded=base64.urlsafe_b64decode(padded.encode())
+    if not value or len(value)>65536: raise ValueError('JWT part is empty or too large')
+    if any(char not in 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-=' for char in value): raise ValueError('JWT part contains invalid Base64URL characters')
+    if '=' in value.rstrip('='): raise ValueError('JWT padding must appear only at the end')
+    padded=value+'='*(-len(value)%4); decoded=base64.b64decode(padded.encode(), altchars=b'-_', validate=True)
     if len(decoded)>65536: raise ValueError('JWT JSON part is too large')
     result=json.loads(decoded.decode('utf-8'))
     if not isinstance(result,dict): raise ValueError('JWT header and payload must be JSON objects')
@@ -23,6 +25,8 @@ def analyze(values):
     if not isinstance(alg,str) or not alg: warnings.append('The alg header is missing or not a string.')
     elif alg.casefold()=='none': warnings.append('The token declares alg=none; reject unsigned tokens unless explicitly designed.')
     if not header.get('typ'): warnings.append('The typ header is absent; verify the expected token type.')
+    if any(key in header for key in ('jku','jwk','x5u','x5c')): warnings.append('The header contains a key reference or certificate material; validate trust policy before using it.')
+    if 'crit' in header and not isinstance(header['crit'], list): warnings.append('The crit header must be an array when present.')
     now=dt.datetime.now(dt.timezone.utc).timestamp()
     for claim in ('exp','nbf','iat'):
         if claim in payload and not isinstance(payload[claim],(int,float)): warnings.append(f'{claim} should be a numeric date claim.')
